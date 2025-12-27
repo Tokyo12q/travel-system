@@ -10,7 +10,7 @@ if (isset($_POST['login'])) {
     $result = mysqli_query($conn, $sql);
     $user = mysqli_fetch_assoc($result);
 
-    if ($user && password_verify($password, $user['password'])) {
+    if ($user && password_verify($password, $user['password_hash'])) {
         $_SESSION['user_id'] = $user['user_id'];
         $_SESSION['role'] = $user['role'];
         $_SESSION['name'] = $user['full_name'];
