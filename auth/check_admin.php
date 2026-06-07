@@ -6,7 +6,7 @@ if (!isset($_SESSION['user_id'])) {
     exit();
 }
 
-if ($_SESSION['role'] !== 'Admin') {
+if ($_SESSION['role'] !== 'Manager') {
     echo "<h3>Access Denied</h3>";
     echo "<p>You do not have permission to access this page.</p>";
     exit();

@@ -1,74 +1,62 @@
 <?php
-session_start();
 include("../config/db.php");
-
-// Protect page
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
 
 if (isset($_POST['add_customer'])) {
     $name = $_POST['full_name'];
     $phone = $_POST['phone'];
-    $id = $_POST['id_number'];
+    $id_number = $_POST['id_number'];
 
-    $sql = "INSERT INTO customers (full_name, phone, id_number)
-            VALUES ('$name', '$phone', '$id')";
-
-    if (mysqli_query($conn, $sql)) {
-        $success = "Customer added successfully";
+    // Validation for Iraqi phone number (11 digits, starts with 07)
+    if (!preg_match('/^07[0-9]{9}$/', $phone)) {
+        $error = "Phone number must be exactly 11 digits and start with 07.";
     } else {
-        $error = "Error adding customer";
+        // Check if phone number already exists
+        $check_sql = "SELECT * FROM customers WHERE phone = '$phone'";
+        $check_result = mysqli_query($conn, $check_sql);
+        
+        if (mysqli_num_rows($check_result) > 0) {
+            $error = "A customer with this phone number already exists.";
+        } else {
+            $sql = "INSERT INTO customers (full_name, phone, id_number)
+                    VALUES ('$name', '$phone', '$id_number')";
+
+            if (mysqli_query($conn, $sql)) {
+                $success = "Customer added successfully";
+            } else {
+                $error = "Error adding customer: " . mysqli_error($conn);
+            }
+        }
     }
 }
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add Customer</title>
-    <style>
-        body { font-family: Arial; background: #f4f6f9; }
-        .box {
-            width: 380px;
-            margin: 80px auto;
-            background: white;
-            padding: 20px;
-            border-radius: 6px;
-        }
-        input, button {
-            width: 100%;
-            padding: 8px;
-            margin: 6px 0;
-        }
-        button {
-            background: #198754;
-            color: white;
-            border: none;
-        }
-        a { color: #198754; text-decoration: none; }
-    </style>
-</head>
-<body>
+<?php include("../includes/header.php"); ?>
 
-<div class="box">
-    <h3>Add Customer</h3>
-
-    <?php
-    if (isset($success)) echo "<p style='color:green'>$success</p>";
-    if (isset($error)) echo "<p style='color:red'>$error</p>";
-    ?>
-
-    <form method="POST">
-        <input type="text" name="full_name" placeholder="Full Name" required>
-        <input type="text" name="phone" placeholder="Phone Number" required>
-        <input type="text" name="id_number" placeholder="ID / Passport">
-        <button name="add_customer">Add Customer</button>
-    </form>
-
-    <p><a href="view_customers.php">View Customers</a></p>
+<div class="dashboard-header">
+    <div class="header-title">
+        <h2>Add Customer</h2>
+        <p>Register a new customer profile</p>
+    </div>
 </div>
 
-</body>
-</html>
+<div class="glass-card" style="max-width: 600px; margin: 0 auto;">
+    <h3>Customer Information</h3>
+
+    <?php if (isset($success)) echo "<div class='alert success'>$success</div>"; ?>
+    <?php if (isset($error)) echo "<div class='alert error'>$error</div>"; ?>
+
+    <form method="POST">
+        <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">Full Name</label>
+        <input type="text" name="full_name" placeholder="John Doe" required>
+
+        <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">Phone Number</label>
+        <input type="text" name="phone" placeholder="07XXXXXXXXX" pattern="^07[0-9]{9}$" title="Must be exactly 11 digits starting with 07" maxlength="11" required>
+
+        <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">ID / Passport Number</label>
+        <input type="text" name="id_number" placeholder="AB123456" required>
+
+        <button type="submit" name="add_customer" style="margin-top: 1rem;">Save Customer</button>
+    </form>
+</div>
+
+<?php include("../includes/footer.php"); ?>

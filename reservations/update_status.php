@@ -1,110 +1,82 @@
 <?php
-session_start();
 include("../config/db.php");
 
-// Protect page
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
+if (!isset($_GET['id'])) {
+    header("Location: view_reservations.php");
     exit();
 }
 
-// Handle status update
-if (isset($_POST['update_status'])) {
-    $reservation_id = $_POST['reservation_id'];
-    $status = $_POST['status'];
+$id = $_GET['id'];
+$res = mysqli_fetch_assoc(mysqli_query($conn, "SELECT r.*, c.full_name, u.unit_name FROM reservations r JOIN customers c ON r.customer_id = c.customer_id JOIN units u ON r.unit_id = u.unit_id WHERE r.reservation_id='$id'"));
 
-    $sql = "UPDATE reservations SET status='$status' WHERE reservation_id='$reservation_id'";
+if (isset($_POST['update'])) {
+    $status = $_POST['status'];
+    $sql = "UPDATE reservations SET status='$status' WHERE reservation_id='$id'";
+
     if (mysqli_query($conn, $sql)) {
+        // If confirmed, update unit status to Occupied
+        if ($status == 'Confirmed') {
+            mysqli_query($conn, "UPDATE units SET status='Occupied' WHERE unit_id='{$res['unit_id']}'");
+        } 
+        // If checked out or cancelled, free the unit
+        elseif ($status == 'Checked Out' || $status == 'Cancelled') {
+            mysqli_query($conn, "UPDATE units SET status='Available' WHERE unit_id='{$res['unit_id']}'");
+        }
+        
         $success = "Status updated successfully";
+        $res['status'] = $status; // update local var to reflect change
     } else {
         $error = "Error updating status";
     }
 }
-
-// Fetch reservations
-$reservations = mysqli_query($conn, "
-    SELECT r.*, c.full_name, u.unit_name
-    FROM reservations r
-    JOIN customers c ON r.customer_id = c.customer_id
-    JOIN units u ON r.unit_id = u.unit_id
-    ORDER BY r.created_at DESC
-");
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Update Reservation Status</title>
-    <style>
-        body { font-family: Arial; background: #f4f6f9; }
-        table {
-            width: 95%;
-            margin: 40px auto;
-            border-collapse: collapse;
-            background: white;
-        }
-        th, td {
-            padding: 10px;
-            border: 1px solid #ddd;
-            text-align: center;
-        }
-        th { background: #ffc107; color: white; }
-        select, button {
-            padding: 6px;
-            margin: 2px;
-        }
-        .msg { text-align:center; margin: 10px; }
-        a { text-decoration: none; color: #0d6efd; }
-    </style>
-</head>
-<body>
+<?php include("../includes/header.php"); ?>
 
-<h2 style="text-align:center">Update Reservation Status</h2>
+<div class="dashboard-header">
+    <div class="header-title">
+        <h2>Update Reservation Status</h2>
+        <p>Booking #<?php echo $res['reservation_id']; ?></p>
+    </div>
+    <div class="quick-actions">
+        <a href="view_reservations.php" class="action-btn">
+            <span>🔙</span>
+            <span>Back</span>
+        </a>
+    </div>
+</div>
 
-<?php
-if (isset($success)) echo "<p class='msg' style='color:green'>$success</p>";
-if (isset($error)) echo "<p class='msg' style='color:red'>$error</p>";
-?>
+<div class="glass-card" style="max-width: 600px; margin: 0 auto;">
+    <h3>Status Update</h3>
 
-<table>
-    <tr>
-        <th>ID</th>
-        <th>Customer</th>
-        <th>Unit</th>
-        <th>Check In</th>
-        <th>Check Out</th>
-        <th>Current Status</th>
-        <th>Update Status</th>
-    </tr>
+    <?php if (isset($success)) echo "<div class='alert success'>$success</div>"; ?>
+    <?php if (isset($error)) echo "<div class='alert error'>$error</div>"; ?>
 
-    <?php while ($row = mysqli_fetch_assoc($reservations)) { ?>
-    <tr>
-        <td><?php echo $row['reservation_id']; ?></td>
-        <td><?php echo $row['full_name']; ?></td>
-        <td><?php echo $row['unit_name']; ?></td>
-        <td><?php echo $row['check_in']; ?></td>
-        <td><?php echo $row['check_out']; ?></td>
-        <td><?php echo $row['status']; ?></td>
-        <td>
-            <form method="POST">
-                <input type="hidden" name="reservation_id" value="<?php echo $row['reservation_id']; ?>">
-                <select name="status" required>
-                    <option value="">Select</option>
-                    <option value="Booked">Booked</option>
-                    <option value="Checked-In">Checked-In</option>
-                    <option value="Completed">Completed</option>
-                    <option value="Cancelled">Cancelled</option>
-                </select>
-                <button name="update_status">Update</button>
-            </form>
-        </td>
-    </tr>
-    <?php } ?>
-</table>
+    <div style="background: rgba(99, 102, 241, 0.1); padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+        <p style="margin-bottom: 0.5rem;"><strong>Customer:</strong> <?php echo $res['full_name']; ?></p>
+        <p style="margin-bottom: 0.5rem;"><strong>Unit:</strong> <?php echo $res['unit_name']; ?></p>
+        <p style="margin-bottom: 0.5rem;"><strong>Check-in:</strong> <?php echo $res['check_in']; ?></p>
+        <p><strong>Current Status:</strong> 
+            <span class="badge <?php 
+                echo $res['status'] == 'Confirmed' ? 'badge-success' : 
+                    ($res['status'] == 'Pending' ? 'badge-warning' : 'badge-danger'); 
+            ?>">
+                <?php echo $res['status']; ?>
+            </span>
+        </p>
+    </div>
 
-<p style="text-align:center">
-    <a href="../dashboard.php">Back to Dashboard</a>
-</p>
+    <form method="POST">
+        <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">New Status</label>
+        <select name="status" required>
+            <option <?php if($res['status']=='Pending') echo 'selected'; ?>>Pending</option>
+            <option <?php if($res['status']=='Confirmed') echo 'selected'; ?>>Confirmed</option>
+            <option <?php if($res['status']=='Checked Out') echo 'selected'; ?>>Checked Out</option>
+            <option <?php if($res['status']=='Cancelled') echo 'selected'; ?>>Cancelled</option>
+        </select>
 
-</body>
-</html>
+        <button type="submit" name="update" style="margin-top: 1rem;">Update Status</button>
+    </form>
+</div>
+
+<?php include("../includes/footer.php"); ?>

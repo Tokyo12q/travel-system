@@ -1,12 +1,5 @@
 <?php
-session_start();
 include("../config/db.php");
-
-// Protect page
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
 
 // Fetch customers & units
 $customers = mysqli_query($conn, "SELECT * FROM customers");
@@ -20,7 +13,7 @@ if (isset($_POST['add_reservation'])) {
     $check_out = $_POST['check_out'];
     $guests = $_POST['guests'];
 
-    // 🔴 DOUBLE BOOKING CHECK
+    // DOUBLE BOOKING CHECK
     $check = "SELECT * FROM reservations 
               WHERE unit_id = '$unit_id'
               AND status != 'Cancelled'
@@ -32,7 +25,7 @@ if (isset($_POST['add_reservation'])) {
     $result = mysqli_query($conn, $check);
 
     if (mysqli_num_rows($result) > 0) {
-        $error = "❌ This unit is already booked for the selected dates.";
+        $error = "This unit is already booked for the selected dates.";
     } else {
         // Insert reservation
         $sql = "INSERT INTO reservations 
@@ -41,51 +34,39 @@ if (isset($_POST['add_reservation'])) {
                 ('$customer_id', '$unit_id', '$check_in', '$check_out', '$guests')";
 
         if (mysqli_query($conn, $sql)) {
-            $success = "✅ Reservation created successfully";
+            // Update the unit's status so it's no longer available
+            mysqli_query($conn, "UPDATE units SET status = 'Rented' WHERE unit_id = '$unit_id'");
+            $success = "Reservation created successfully";
         } else {
-            $error = "❌ Error creating reservation";
+            $error = "Error creating reservation: " . mysqli_error($conn);
         }
     }
 }
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Add Reservation</title>
-    <style>
-        body { font-family: Arial; background: #f4f6f9; }
-        .box {
-            width: 420px;
-            margin: 60px auto;
-            background: white;
-            padding: 20px;
-            border-radius: 6px;
-        }
-        select, input, button {
-            width: 100%;
-            padding: 8px;
-            margin: 6px 0;
-        }
-        button {
-            background: #0d6efd;
-            color: white;
-            border: none;
-        }
-        a { text-decoration: none; color: #0d6efd; }
-    </style>
-</head>
-<body>
+<?php include("../includes/header.php"); ?>
 
-<div class="box">
-    <h3>Create Reservation</h3>
+<div class="dashboard-header">
+    <div class="header-title">
+        <h2>Create Reservation</h2>
+        <p>Book a unit for a customer</p>
+    </div>
+    <div class="quick-actions">
+        <a href="view_reservations.php" class="action-btn">
+            <span><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+            <span>View All</span>
+        </a>
+    </div>
+</div>
 
-    <?php
-    if (isset($success)) echo "<p style='color:green'>$success</p>";
-    if (isset($error)) echo "<p style='color:red'>$error</p>";
-    ?>
+<div class="glass-card" style="max-width: 600px; margin: 0 auto;">
+    <h3>Booking Details</h3>
+
+    <?php if (isset($success)) echo "<div class='alert success'>✅ $success</div>"; ?>
+    <?php if (isset($error)) echo "<div class='alert error'>❌ $error</div>"; ?>
 
     <form method="POST">
+        <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">Customer</label>
         <select name="customer_id" required>
             <option value="">Select Customer</option>
             <?php while ($c = mysqli_fetch_assoc($customers)) { ?>
@@ -95,6 +76,7 @@ if (isset($_POST['add_reservation'])) {
             <?php } ?>
         </select>
 
+        <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">Unit</label>
         <select name="unit_id" required>
             <option value="">Select Unit</option>
             <?php while ($u = mysqli_fetch_assoc($units)) { ?>
@@ -104,15 +86,22 @@ if (isset($_POST['add_reservation'])) {
             <?php } ?>
         </select>
 
-        <input type="date" name="check_in" required>
-        <input type="date" name="check_out" required>
-        <input type="number" name="guests" placeholder="Number of Guests" required>
+        <div style="display: flex; gap: 1rem;">
+            <div style="flex: 1;">
+                <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">Check-in Date</label>
+                <input type="date" name="check_in" required>
+            </div>
+            <div style="flex: 1;">
+                <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">Check-out Date</label>
+                <input type="date" name="check_out" required>
+            </div>
+        </div>
 
-        <button name="add_reservation">Save Reservation</button>
+        <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block;">Number of Guests</label>
+        <input type="number" name="guests" placeholder="1" required>
+
+        <button type="submit" name="add_reservation" style="margin-top: 1rem;">Save Reservation</button>
     </form>
-
-    <p><a href="view_reservations.php">View Reservations</a></p>
 </div>
 
-</body>
-</html>
+<?php include("../includes/footer.php"); ?>

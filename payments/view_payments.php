@@ -1,83 +1,60 @@
 <?php
-session_start();
 include("../config/db.php");
 
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
-
-$sql = "
-SELECT 
-    r.reservation_id,
-    c.full_name,
-    u.unit_name,
-    DATEDIFF(r.check_out, r.check_in) * u.price_per_day AS total_amount,
-    IFNULL(SUM(p.amount_paid),0) AS paid_amount
-FROM reservations r
-JOIN customers c ON r.customer_id = c.customer_id
-JOIN units u ON r.unit_id = u.unit_id
-LEFT JOIN payments p ON r.reservation_id = p.reservation_id
-GROUP BY r.reservation_id
-";
-
+$sql = "SELECT p.*, c.full_name, u.unit_name 
+        FROM payments p
+        JOIN reservations r ON p.reservation_id = r.reservation_id
+        JOIN customers c ON r.customer_id = c.customer_id
+        JOIN units u ON r.unit_id = u.unit_id
+        ORDER BY p.payment_id DESC";
 $result = mysqli_query($conn, $sql);
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Payments</title>
-    <style>
-        body { font-family: Arial; background: #f4f6f9; }
-        table {
-            width: 95%;
-            margin: 40px auto;
-            border-collapse: collapse;
-            background: white;
-        }
-        th, td {
-            padding: 10px;
-            border: 1px solid #ddd;
-            text-align: center;
-        }
-        th {
-            background: #198754;
-            color: white;
-        }
-    </style>
-</head>
-<body>
+<?php include("../includes/header.php"); ?>
 
-<h2 style="text-align:center">Payment Summary</h2>
+<div class="dashboard-header">
+    <div class="header-title">
+        <h2>Payments List</h2>
+        <p>Review all financial transactions</p>
+    </div>
+    <div class="quick-actions">
+        <a href="add_payment.php" class="action-btn">
+            <span>➕</span>
+            <span>Add Payment</span>
+        </a>
+    </div>
+</div>
 
-<table>
-    <tr>
-        <th>Reservation</th>
-        <th>Customer</th>
-        <th>Unit</th>
-        <th>Total</th>
-        <th>Paid</th>
-        <th>Remaining</th>
-    </tr>
+<div class="glass-card">
+    <div class="table-responsive">
+        <table>
+            <tr>
+                <th>Receipt ID</th>
+                <th>Reservation</th>
+                <th>Customer</th>
+                <th>Amount</th>
+                <th>Method</th>
+                <th>Date</th>
+            </tr>
+            <?php while ($row = mysqli_fetch_assoc($result)) { ?>
+            <tr>
+                <td>#<?php echo $row['payment_id']; ?></td>
+                <td>Booking #<?php echo $row['reservation_id']; ?> (<?php echo $row['unit_name']; ?>)</td>
+                <td><strong><?php echo $row['full_name']; ?></strong></td>
+                <td style="color: var(--success); font-weight: bold;">$<?php echo number_format($row['amount_paid'], 2); ?></td>
+                <td>
+                    <span class="badge <?php 
+                        echo $row['payment_type'] == 'Cash' ? 'badge-warning' : 
+                            ($row['payment_type'] == 'Card' ? 'badge-primary' : 'badge-success'); 
+                    ?>">
+                        <?php echo $row['payment_type']; ?>
+                    </span>
+                </td>
+                <td><?php echo date('M d, Y H:i', strtotime($row['payment_date'])); ?></td>
+            </tr>
+            <?php } ?>
+        </table>
+    </div>
+</div>
 
-    <?php while ($row = mysqli_fetch_assoc($result)) { 
-        $remaining = $row['total_amount'] - $row['paid_amount'];
-    ?>
-    <tr>
-        <td>#<?php echo $row['reservation_id']; ?></td>
-        <td><?php echo $row['full_name']; ?></td>
-        <td><?php echo $row['unit_name']; ?></td>
-        <td><?php echo $row['total_amount']; ?></td>
-        <td><?php echo $row['paid_amount']; ?></td>
-        <td><?php echo $remaining; ?></td>
-    </tr>
-    <?php } ?>
-</table>
-
-<p style="text-align:center">
-    <a href="../dashboard.php">Back to Dashboard</a>
-</p>
-
-</body>
-</html>
+<?php include("../includes/footer.php"); ?>

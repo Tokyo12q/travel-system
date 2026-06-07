@@ -1,99 +1,73 @@
 <?php
-session_start();
 include("../config/db.php");
 
-if (!isset($_SESSION['user_id'])) {
-    header("Location: ../auth/login.php");
-    exit();
-}
+$start = isset($_GET['start_date']) ? $_GET['start_date'] : date('Y-m-01');
+$end = isset($_GET['end_date']) ? $_GET['end_date'] : date('Y-m-t');
 
-// Default: current month
-$period = $_GET['period'] ?? 'monthly';
-
-switch($period) {
-    case 'daily':
-        $sql = "
-        SELECT DATE(p.payment_date) AS date, SUM(p.amount_paid) AS total
+$sql = "SELECT p.*, c.full_name, u.unit_name 
         FROM payments p
-        GROUP BY DATE(p.payment_date)
-        ORDER BY date DESC
-        ";
-        break;
-    case 'yearly':
-        $sql = "
-        SELECT YEAR(p.payment_date) AS year, SUM(p.amount_paid) AS total
-        FROM payments p
-        GROUP BY YEAR(p.payment_date)
-        ORDER BY year DESC
-        ";
-        break;
-    case 'monthly':
-    default:
-        $sql = "
-        SELECT DATE_FORMAT(p.payment_date, '%Y-%m') AS month, SUM(p.amount_paid) AS total
-        FROM payments p
-        GROUP BY DATE_FORMAT(p.payment_date, '%Y-%m')
-        ORDER BY month DESC
-        ";
-        break;
-}
+        JOIN reservations r ON p.reservation_id = r.reservation_id
+        JOIN customers c ON r.customer_id = c.customer_id
+        JOIN units u ON r.unit_id = u.unit_id
+        WHERE DATE(p.payment_date) BETWEEN '$start' AND '$end'";
 
 $result = mysqli_query($conn, $sql);
+
+$total_income = 0;
 ?>
 
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Income Report</title>
-    <style>
-        body { font-family: Arial; background: #f4f6f9; }
-        table {
-            width: 80%;
-            margin: 40px auto;
-            border-collapse: collapse;
-            background: white;
-        }
-        th, td {
-            padding: 10px;
-            border: 1px solid #ddd;
-            text-align: center;
-        }
-        th { background: #0d6efd; color: white; }
-        .filter { width: 80%; margin: 20px auto; text-align: right; }
-        select { padding: 6px; }
-        a { text-decoration: none; color: #0d6efd; }
-    </style>
-</head>
-<body>
+<?php include("../includes/header.php"); ?>
 
-<h2 style="text-align:center">Income Report</h2>
-
-<div class="filter">
-    <form method="GET">
-        <label>Period:</label>
-        <select name="period" onchange="this.form.submit()">
-            <option value="daily" <?php if($period=='daily') echo 'selected'; ?>>Daily</option>
-            <option value="monthly" <?php if($period=='monthly') echo 'selected'; ?>>Monthly</option>
-            <option value="yearly" <?php if($period=='yearly') echo 'selected'; ?>>Yearly</option>
-        </select>
-    </form>
+<div class="dashboard-header">
+    <div class="header-title">
+        <h2>Income Report</h2>
+        <p>Financial overview from <?php echo date('M d', strtotime($start)); ?> to <?php echo date('M d, Y', strtotime($end)); ?></p>
+    </div>
 </div>
 
-<table>
-    <tr>
-        <th><?php echo ucfirst($period); ?></th>
-        <th>Total Income</th>
-    </tr>
+<div class="glass-card">
+    <div class="search-box">
+        <form method="GET" style="display: flex; gap: 1rem; width: 100%; align-items: flex-end;">
+            <div style="flex: 1;">
+                <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block; font-size: 0.85rem;">Start Date</label>
+                <input type="date" name="start_date" value="<?php echo $start; ?>" style="margin-bottom: 0;">
+            </div>
+            <div style="flex: 1;">
+                <label style="color: var(--text-dark); margin-bottom: 0.5rem; display: block; font-size: 0.85rem;">End Date</label>
+                <input type="date" name="end_date" value="<?php echo $end; ?>" style="margin-bottom: 0;">
+            </div>
+            <button type="submit" style="height: 44px; padding: 0 2rem;">Generate Report</button>
+        </form>
+    </div>
 
-    <?php while ($row = mysqli_fetch_assoc($result)) { ?>
-    <tr>
-        <td><?php echo $row[array_keys($row)[0]]; ?></td>
-        <td><?php echo $row['total']; ?></td>
-    </tr>
-    <?php } ?>
-</table>
+    <div class="table-responsive">
+        <table>
+            <tr>
+                <th>Date</th>
+                <th>Reservation</th>
+                <th>Customer</th>
+                <th>Method</th>
+                <th>Amount</th>
+            </tr>
+            <?php while ($row = mysqli_fetch_assoc($result)) { 
+                $total_income += $row['amount_paid'];
+            ?>
+            <tr>
+                <td><?php echo date('M d, Y', strtotime($row['payment_date'])); ?></td>
+                <td>Booking #<?php echo $row['reservation_id']; ?> (<?php echo $row['unit_name']; ?>)</td>
+                <td><?php echo $row['full_name']; ?></td>
+                <td><?php echo $row['payment_type']; ?></td>
+                <td style="color: var(--success); font-weight: bold;">$<?php echo number_format($row['amount_paid'], 2); ?></td>
+            </tr>
+            <?php } ?>
+        </table>
+    </div>
 
-<p style="text-align:center"><a href="../dashboard.php">Back to Dashboard</a></p>
+    <div style="margin-top: 2rem; text-align: right; border-top: 1px solid rgba(99, 102, 241, 0.2); padding-top: 1.5rem;">
+        <h3 style="color: var(--text-dark); font-size: 1.2rem; border-bottom: none;">
+            Total Income for Period: <span style="color: var(--success); font-size: 1.8rem; margin-left: 1rem;">$<?php echo number_format($total_income, 2); ?></span>
+        </h3>
+    </div>
+</div>
 
-</body>
-</html>
+<?php include("../includes/footer.php"); ?>
