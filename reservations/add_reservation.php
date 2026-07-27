@@ -1,5 +1,5 @@
 <?php
-include("../config/db.php");
+require_once __DIR__ . '/../config/db.php';
 
 // Fetch customers & units
 $customers = mysqli_query($conn, "SELECT * FROM customers");

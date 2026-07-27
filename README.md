@@ -1,12 +1,13 @@
-# Travel & Property Management System (TPMS)
+# Booking Service
 
-A lightweight, monolithic PHP and MySQL web application designed to manage property rentals, customer bookings, payments, and discount coupons, featuring real-time occupancy and financial reporting.
+A modern, monolithic PHP and MySQL web application designed to manage property rentals, customer bookings, payments, and discount coupons, featuring Kurdish Sorani (کوردیی سۆرانی) multi-language support, staff user management, real-time occupancy and financial reporting.
 
 ---
 
 ## 🚀 Key Features
 
-- **Authentication & Authorization**: Secure login system with hashed passwords and role-based access control (RBAC) distinguishing between **Managers** and **Receptionists**.
+- **Multi-Language Support**: Full bilingual support for **English** and **Kurdish Sorani (کوردیی سۆرانی)** with automatic RTL (Right-to-Left) layout and instant language switcher toggle.
+- **Authentication & Staff Management**: Secure login system with hashed passwords, role-based access control (RBAC), user list management, and password reset tools for Managers.
 - **Customer Directory**: Add, search, and view customer records with built-in validation to prevent duplicate phone numbers or ID records.
 - **Inventory/Unit Management**: Manage rental units/rooms (type, capacity, daily rates, and features) with status tracking (`Available`, `Rented`, `Occupied`).
 - **Reservation Workflow**: Complete booking cycle featuring overlap verification to prevent double bookings.

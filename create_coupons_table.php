@@ -1,5 +1,5 @@
 <?php
-include("config/db.php");
+require_once __DIR__ . '/config/db.php';
 $sql = "CREATE TABLE IF NOT EXISTS coupons (
     coupon_id INT AUTO_INCREMENT PRIMARY KEY,
     code VARCHAR(50) UNIQUE,

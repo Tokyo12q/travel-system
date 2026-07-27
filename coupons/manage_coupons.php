@@ -1,6 +1,6 @@
 <?php
 include("../auth/check_admin.php"); // Enforces Manager role access
-include("../config/db.php");
+require_once __DIR__ . '/../config/db.php';
 
 // Handle form submission for adding a coupon
 if (isset($_POST['add_coupon'])) {

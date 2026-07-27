@@ -1,5 +1,5 @@
 <?php
-include("../config/db.php");
+require_once __DIR__ . '/../config/db.php';
 
 $start = isset($_GET['start_date']) ? $_GET['start_date'] : date('Y-m-01');
 $end = isset($_GET['end_date']) ? $_GET['end_date'] : date('Y-m-t');

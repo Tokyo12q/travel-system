@@ -1,5 +1,5 @@
 <?php
-include("../config/db.php");
+require_once __DIR__ . '/../config/db.php';
 
 $sql = "SELECT p.*, c.full_name, u.unit_name 
         FROM payments p

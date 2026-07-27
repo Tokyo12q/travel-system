@@ -1,5 +1,5 @@
 <?php
-include("../config/db.php");
+require_once __DIR__ . '/../config/db.php';
 
 if (isset($_POST['add_unit'])) {
     $name = $_POST['unit_name'];

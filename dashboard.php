@@ -1,6 +1,6 @@
 <?php
 include("includes/header.php");
-include("config/db.php");
+require_once __DIR__ . '/config/db.php';
 
 // Fetch stats
 $res_count = mysqli_fetch_array(mysqli_query($conn, "SELECT COUNT(*) FROM reservations"))[0];
@@ -14,17 +14,17 @@ $recent_res = mysqli_query($conn, "SELECT r.*, c.full_name, u.unit_name FROM res
 
 <div class="dashboard-header">
     <div class="header-title">
-        <h2>Welcome to Dashboard </h2>
-        <p>Overview of today's activities</p>
+        <h2><?php echo __('dashboard'); ?></h2>
+        <p><?php echo __('quick_access'); ?></p>
     </div>
     <div class="quick-actions">
         <a href="reservations/add_reservation.php" class="action-btn">
             <span>➕</span>
-            <span>New Booking</span>
+            <span><?php echo __('add_reservation'); ?></span>
         </a>
         <a href="reports/income_report.php" class="action-btn">
             <span>📊</span>
-            <span>Reports</span>
+            <span><?php echo __('income_report'); ?></span>
         </a>
     </div>
 </div>
@@ -34,7 +34,7 @@ $recent_res = mysqli_query($conn, "SELECT r.*, c.full_name, u.unit_name FROM res
         <div class="stat-header">
             <div class="stat-icon">📅</div>
         </div>
-        <div class="stat-title">Total Reservations</div>
+        <div class="stat-title"><?php echo __('total_reservations'); ?></div>
         <div class="stat-value"><?php echo $res_count; ?></div>
     </div>
 
@@ -42,7 +42,7 @@ $recent_res = mysqli_query($conn, "SELECT r.*, c.full_name, u.unit_name FROM res
         <div class="stat-header">
             <div class="stat-icon">🏢</div>
         </div>
-        <div class="stat-title">Total Units</div>
+        <div class="stat-title"><?php echo __('active_units'); ?></div>
         <div class="stat-value"><?php echo $unit_count; ?></div>
     </div>
 
@@ -50,7 +50,7 @@ $recent_res = mysqli_query($conn, "SELECT r.*, c.full_name, u.unit_name FROM res
         <div class="stat-header">
             <div class="stat-icon">👥</div>
         </div>
-        <div class="stat-title">Total Customers</div>
+        <div class="stat-title"><?php echo __('registered_customers'); ?></div>
         <div class="stat-value"><?php echo $cust_count; ?></div>
     </div>
 
@@ -58,22 +58,22 @@ $recent_res = mysqli_query($conn, "SELECT r.*, c.full_name, u.unit_name FROM res
         <div class="stat-header">
             <div class="stat-icon">💰</div>
         </div>
-        <div class="stat-title">Total Income</div>
+        <div class="stat-title"><?php echo __('total_revenue'); ?></div>
         <div class="stat-value">$<?php echo number_format($income ?: 0, 2); ?></div>
     </div>
 </div>
 
 <div class="glass-card">
-    <h3>Recent Reservations</h3>
+    <h3><?php echo __('recent_reservations'); ?></h3>
     <div class="table-responsive">
         <table>
             <tr>
                 <th>ID</th>
-                <th>Customer</th>
-                <th>Unit</th>
-                <th>Check In</th>
-                <th>Check Out</th>
-                <th>Status</th>
+                <th><?php echo __('customer'); ?></th>
+                <th><?php echo __('unit'); ?></th>
+                <th><?php echo __('check_in'); ?></th>
+                <th><?php echo __('check_out'); ?></th>
+                <th><?php echo __('status'); ?></th>
             </tr>
             <?php while($row = mysqli_fetch_assoc($recent_res)) { ?>
             <tr>
@@ -87,7 +87,7 @@ $recent_res = mysqli_query($conn, "SELECT r.*, c.full_name, u.unit_name FROM res
                         echo $row['status'] == 'Confirmed' ? 'badge-success' : 
                             ($row['status'] == 'Pending' ? 'badge-warning' : 'badge-danger'); 
                     ?>">
-                        <?php echo $row['status']; ?>
+                        <?php echo __($row['status'] == 'Confirmed' ? 'confirmed' : ($row['status'] == 'Pending' ? 'pending' : 'cancelled'), $row['status']); ?>
                     </span>
                 </td>
             </tr>
